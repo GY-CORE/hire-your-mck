@@ -779,7 +779,7 @@ if any(s["role"] == "end_page" for s in spec["slides"]) and not spec["storyline"
 _SCALE_WORDS = {"thousand": 1e3, "k": 1e3, "million": 1e6, "mn": 1e6, "mm": 1e6, "m": 1e6,
                 "billion": 1e9, "bn": 1e9, "b": 1e9, "trillion": 1e12, "tn": 1e12, "t": 1e12}
 _UNIT_SCALE = {"$K": 1e3, "$M": 1e6, "$B": 1e9, "$T": 1e12, "k": 1e3, "M": 1e6, "B": 1e9}
-_NUM = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion|mn|mm|bn|tn|[kKmMbBtT])(?![A-Za-z]))?")
+_NUM = re.compile(r"(?<![A-Za-z0-9_.])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?:\s?(thousand|million|billion|trillion|mn|mm|bn|tn|[kKmMbBtT])(?![A-Za-z]))?")
 
 
 def excerpt_numbers(text):
@@ -789,6 +789,10 @@ def excerpt_numbers(text):
         raw = float(m.group(1).replace(",", "") + (m.group(2) or ""))
         sc = _SCALE_WORDS.get((m.group(3) or "").lower(), 1)
         out.append((raw, raw * sc))
+    # East Asian myriads: "1万2000円" and "1만 2,000원" are 12,000; "112만" is also 1,120,000
+    for m in re.finditer(r"(\d+(?:\.\d+)?)\s?[万만]\s?(\d{1,3}(?:,\d{3})|\d{1,4})?", text or ""):
+        whole = float(m.group(1)) * 1e4 + float((m.group(2) or "0").replace(",", ""))
+        out.append((whole, whole))
     return out
 
 
